@@ -9,6 +9,28 @@ const EMPTY_FORM = {
   suling: '', keyboard: '', drum: '', pin: ''
 };
 
+const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+// Kolom jadwal yang berisi nama orang
+const PLAYER_FIELDS = ['Kacapi', 'Kendang', 'Biola', 'Perkusi', 'Sinden', 'Narator', 'Suling', 'Keyboard', 'Drum'];
+const NAME_FIELDS = ['PIC', ...PLAYER_FIELDS];
+
+const normalizeName = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+// Daftar nama unik untuk saran; "Azis dan Panjul" dihitung sebagai dua nama
+const getNameOptions = (list) => {
+  const names = new Map();
+  list.forEach(jadwal => NAME_FIELDS.forEach(field => {
+    String(jadwal[field] ?? '').split(/[,&/]|\sdan\s/i).forEach(part => {
+      const key = normalizeName(part);
+      if (key && key !== '-' && !names.has(key)) {
+        names.set(key, key.replace(/(^|\s)\S/g, c => c.toUpperCase()));
+      }
+    });
+  }));
+  return [...names.values()].sort((a, b) => a.localeCompare(b, 'id'));
+};
+
 // ─── PIN Modal Component ───────────────────────────────────────────────────────
 function PinModal({ isOpen, mode, onConfirm, onCancel }) {
   const [pin, setPin] = useState('');
@@ -181,6 +203,7 @@ function App() {
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [listError, setListError] = useState('');
   const [collapsedMonths, setCollapsedMonths] = useState({});
+  const [nameFilter, setNameFilter] = useState('');
 
   // PIN Modal state
   const [pinModal, setPinModal] = useState({
@@ -208,7 +231,7 @@ function App() {
     if (!dateStr || dateStr === '-') return '-';
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`; // contoh: 3 Januari 2027
   };
 
   const jadwalToFormData = (jadwal) => ({
@@ -371,9 +394,19 @@ function App() {
     }
   };
 
+  // ── Filter Nama ───────────────────────────────────────────────────────────
+  const nameQuery = normalizeName(nameFilter);
+  const isNameMatch = (value) => {
+    const name = normalizeName(value);
+    return nameQuery !== '' && name !== '-' && name.includes(nameQuery); // '-' = kolom kosong
+  };
+  const filteredJadwal = nameQuery
+    ? jadwalList.filter(jadwal => NAME_FIELDS.some(field => isNameMatch(jadwal[field])))
+    : jadwalList;
+  const nameOptions = getNameOptions(jadwalList);
+
   // ── Grouping ──────────────────────────────────────────────────────────────
-  const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-  const groupedJadwal = jadwalList.reduce((acc, jadwal) => {
+  const groupedJadwal = filteredJadwal.reduce((acc, jadwal) => {
     const d = new Date(jadwal.Tanggal);
     const key = (!jadwal.Tanggal || jadwal.Tanggal === '-' || isNaN(d.getTime()))
       ? 'Belum Ada Tanggal'
@@ -482,6 +515,41 @@ function App() {
 
             {listError && <div className="status-message error">{listError}</div>}
 
+            {jadwalList.length > 0 && (
+              <div className="name-filter">
+                <label htmlFor="name-filter">Filter Nama</label>
+                <div className="name-filter-wrapper">
+                  <input
+                    id="name-filter"
+                    type="text"
+                    list="name-filter-options"
+                    placeholder="Cari nama pemain atau PIC"
+                    value={nameFilter}
+                    onChange={e => setNameFilter(e.target.value)}
+                    autoComplete="off"
+                  />
+                  {nameFilter && (
+                    <button
+                      type="button"
+                      className="close-btn name-filter-clear"
+                      onClick={() => setNameFilter('')}
+                      aria-label="Hapus filter nama"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+                <datalist id="name-filter-options">
+                  {nameOptions.map(name => <option key={name} value={name} />)}
+                </datalist>
+                {nameQuery && !isLoadingList && (
+                  <p className="name-filter-info" role="status">
+                    Menampilkan {filteredJadwal.length} dari {jadwalList.length} jadwal
+                  </p>
+                )}
+              </div>
+            )}
+
             {isLoadingList ? (
               <div className="loading-container">
                 <span className="spinner large-spinner" />
@@ -490,6 +558,10 @@ function App() {
               <div className="cards-container">
                 {jadwalList.length === 0 && !listError && (
                   <p className="empty-state">Belum ada jadwal yang tersimpan atau semua jadwal sudah lewat.</p>
+                )}
+
+                {jadwalList.length > 0 && filteredJadwal.length === 0 && (
+                  <p className="empty-state">Tidak ada jadwal untuk nama "{nameFilter.trim()}".</p>
                 )}
 
                 {Object.keys(groupedJadwal).map((monthYear) => {
@@ -509,21 +581,15 @@ function App() {
                               <div key={index} className="jadwal-card">
                                 <div className="card-header">
                                   <span className="card-date">📅 {formatDate(jadwal.Tanggal)}</span>
-                                  <span className="card-pic">👤 {jadwal.PIC || '-'}</span>
+                                  <span className={`card-pic${isNameMatch(jadwal.PIC) ? ' name-match' : ''}`}>👤 {jadwal.PIC || '-'}</span>
                                 </div>
                                 <div className="card-body">
                                   <h3 className="card-title">
                                     {(acara && acara !== '-') ? acara : 'Tidak ada nama Acara'}
                                   </h3>
                                   <div className="players-list">
-                                    {[
-                                      ['Kacapi', jadwal.Kacapi], ['Kendang', jadwal.Kendang],
-                                      ['Biola', jadwal.Biola], ['Perkusi', jadwal.Perkusi],
-                                      ['Sinden', jadwal.Sinden], ['Narator', jadwal.Narator],
-                                      ['Suling', jadwal.Suling], ['Keyboard', jadwal.Keyboard],
-                                      ['Drum', jadwal.Drum],
-                                    ].filter(([, val]) => val && val !== '-').map(([label, val]) => (
-                                      <span key={label} className="player-badge">{label}: {val}</span>
+                                    {PLAYER_FIELDS.map(field => [field, jadwal[field]]).filter(([, val]) => val && val !== '-').map(([label, val]) => (
+                                      <span key={label} className={`player-badge${isNameMatch(val) ? ' name-match' : ''}`}>{label}: {val}</span>
                                     ))}
                                   </div>
                                 </div>
