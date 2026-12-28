@@ -22,6 +22,14 @@ Karena saya telah mengubah kode `AppScript_Backend.gs` untuk mendukung penarikan
 
 ---
 
+### Kunci bot (wajib)
+Nomor WA pemain hanya diberikan ke bot yang membawa kunci rahasia:
+1. Di folder `wa-bot`, salin `.env.example` menjadi `.env` (jika belum ada), lalu isi `SHEET_BOT_KEY` dengan teks acak yang panjang.
+2. Di `script.google.com`, buka **Project Settings** (⚙️) → **Script Properties** → tambahkan `BOT_KEY` dengan nilai yang sama.
+3. Saat menimpa kode lama, pertahankan nilai `SPREADSHEET_ID`, `SHEET_NAME`, dan `SECRET_PIN` milik Anda.
+
+---
+
 ## 📌 Langkah 3: Cara Menjalankan Bot WA
 
 Bot ini berada di folder `wa-bot` yang baru saja dibuat di dalam folder proyek Anda.
@@ -49,3 +57,24 @@ Jika Anda tidak ingin menunggu hingga pukul 14:00 untuk melakukan pengetesan:
 2. Buka WhatsApp Anda, kirim pesan ke diri Anda sendiri (atau minta salah satu teman mengirimkan pesan ke nomor bot Anda) berisi:
    **`!ceksekarang`**
 3. Bot akan membalas *"Sedang mengecek jadwal..."*, lalu secara instan menjalankan fungsi pengecekan. Jika ada anggota yang jadwalnya jatuh pada H-30/14/5, pesan akan langsung dikirim ke mereka!
+
+---
+
+## 📌 Kirim Pesan WhatsApp dari Telegram (Opsional)
+Anda mengetik perintah di Telegram, lalu penerima mendapat pesannya di WhatsApp. Bot tetap harus berjalan di laptop dan WhatsApp sudah terhubung.
+
+1. Di Telegram, buka **@BotFather**, kirim `/newbot`, lalu salin token yang diberikan.
+2. Di folder `wa-bot`, buka `.env` dan isi `TELEGRAM_BOT_TOKEN`.
+3. Jalankan `node index.js`, lalu kirim `/id` ke bot Telegram Anda.
+4. Isi angka tersebut ke `TELEGRAM_ADMIN_IDS` di `.env`, lalu jalankan ulang bot.
+
+| Perintah | Fungsi |
+|---|---|
+| `/kirim Indra \| isi pesan` | Kirim ke satu orang (pisahkan dengan koma untuk beberapa orang, atau pakai nomor) |
+| `/kirimsemua isi pesan` | Kirim ke semua orang di `Data Pemain` |
+| `/ceksekarang` | Jalankan pengingat jadwal sekarang |
+| `/pemain` | Lihat daftar nama penerima |
+| `/status` | Cek koneksi WhatsApp |
+
+> [!IMPORTANT]
+> Jangan bagikan token atau commit file `.env`. Siapa pun yang memegang token bisa mengendalikan bot Telegram Anda.

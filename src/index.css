@@ -220,6 +220,26 @@ button:disabled {
 
 .submit-btn { margin-top: 0.5rem; }
 
+/* Filter Nama */
+.name-filter { margin-bottom: 1.5rem; }
+.name-filter-wrapper { position: relative; }
+.name-filter-wrapper input { padding-right: 3rem; }
+.name-filter-wrapper input::-webkit-calendar-picker-indicator { display: none !important; }
+
+.name-filter-clear,
+.name-filter-clear:hover:not(:disabled) {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.name-filter-info {
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
 /* Spinners */
 .spinner {
   display: inline-block;
@@ -279,6 +299,14 @@ button:disabled {
   font-size: 0.75rem;
   font-weight: 500;
 }
+
+.player-badge.name-match {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.card-pic.name-match { color: #93c5fd; font-weight: 700; }
 
 .empty-state { text-align: center; color: var(--text-secondary); padding: 2rem 0; }
 

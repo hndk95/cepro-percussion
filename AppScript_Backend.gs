@@ -13,7 +13,14 @@
  *  5. Who has access: "Anyone"
  *  6. Klik Deploy, copy URL-nya ke App.jsx
  *
- *  SETIAP KALI MENGUBAH KODE INI, WAJIB BUAT "New Deployment" lagi!
+ *  SETIAP KALI MENGUBAH KODE INI:
+ *  Deploy → Manage deployments → Edit (✏️) → Version: "New version" → Deploy.
+ *  Jangan pakai "New deployment": URL-nya jadi berbeda, dan URL lama
+ *  tetap aktif dengan kode lama.
+ *
+ *  KUNCI BOT (agar nomor WA pemain tidak bisa dibaca publik):
+ *  Project Settings (⚙️) → Script Properties → Add script property
+ *  Property: BOT_KEY | Value: sama dengan SHEET_BOT_KEY di wa-bot/.env
  */
 
 // ── KONFIGURASI ─────────────────────────────────────────────────────────────
@@ -30,18 +37,20 @@ const SECRET_PIN     = 'PIN_RAHASIA_ANDA'; // Ganti dengan PIN yang diinginkan
 // Catatan: CORS ditangani otomatis oleh Google ketika deployment
 // di-set ke "Who has access: Anyone". Tidak perlu setHeader manual.
 
+// ── CEK KUNCI BOT ────────────────────────────────────────────────────────────
+// Jika BOT_KEY belum diatur, akses selalu ditolak
+function isBotRequest(e) {
+  const key = PropertiesService.getScriptProperties().getProperty('BOT_KEY');
+  return Boolean(key) && Boolean(e && e.parameter) && e.parameter.key === key;
+}
+
 // ── HANDLE GET (mengambil semua data jadwal) ─────────────────────────────────
+// Data pemain (nama + nomor WA) hanya dikirim jika kunci bot benar
 function doGet(e) {
   try {
     const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
     const sheet = ss.getSheetByName(SHEET_NAME);
     const data  = sheet.getDataRange().getValues();
-
-    if (data.length < 2) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ status: 'success', data: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
 
     const headers = data[0]; // Baris pertama = header
     const rows    = data.slice(1); // Baris berikutnya = data
@@ -63,6 +72,12 @@ function doGet(e) {
         return obj;
       })
       .filter(Boolean); // Hapus baris null
+
+    if (!isBotRequest(e)) {
+      return ContentService
+        .createTextOutput(JSON.stringify({ status: 'success', data: jadwalList }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
 
     // Coba baca sheet Data Pemain jika ada
     let pemainList = [];
@@ -103,7 +118,7 @@ function doPost(e) {
 
     // Validasi PIN
     if (pin !== SECRET_PIN) {
-      Logger.log(`PIN salah! Diterima: "${pin}" | Action: ${action}`);
+      Logger.log(`PIN salah! Action: ${action}`);
       return ContentService
         .createTextOutput(JSON.stringify({ status: 'error', message: 'PIN salah' }))
         .setMimeType(ContentService.MimeType.JSON);
