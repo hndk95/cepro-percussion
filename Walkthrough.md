@@ -1,6 +1,6 @@
 # Walkthrough – Bot WhatsApp Reminder Lokal 🤖
 
-Sistem pengingat otomatis WhatsApp sudah selesai dibuat! Bot ini bersifat lokal, 100% gratis, dan akan berjalan di komputer Anda untuk mengambil jadwal dari Google Sheet lalu mengirimkan pengingat H-30, H-14, dan H-5.
+Sistem pengingat otomatis WhatsApp sudah selesai dibuat! Bot ini bersifat lokal, 100% gratis, dan akan berjalan di komputer Anda untuk mengambil jadwal dari Google Sheet lalu mengirimkan pengingat dua kali, yaitu di H-7 dan H-1 acara.
 
 ---
 
@@ -47,7 +47,7 @@ Bot ini berada di folder `wa-bot` yang baru saja dibuat di dalam folder proyek A
 5. Selesai! Akan muncul pesan: `Bot WhatsApp CEPRO PERCUSSION sudah siap dan terkoneksi!`.
 
 > [!TIP]
-> Biarkan jendela terminal/command prompt ini tetap terbuka (jangan ditutup). Selama terminal tidak ditutup dan laptop tidak mati, bot akan otomatis mengirim pengingat setiap pukul **14:00 siang**.
+> Biarkan jendela terminal/command prompt ini tetap terbuka (jangan ditutup). Selama terminal tidak ditutup dan laptop tidak mati, bot akan otomatis mengecek jadwal setiap pukul **14:00 siang** dan mengirim pengingat untuk acara 7 hari lagi (H-7) dan acara besok (H-1).
 
 ---
 
@@ -56,7 +56,7 @@ Jika Anda tidak ingin menunggu hingga pukul 14:00 untuk melakukan pengetesan:
 1. Pastikan bot sedang berjalan di terminal.
 2. Buka WhatsApp Anda, kirim pesan ke diri Anda sendiri (atau minta salah satu teman mengirimkan pesan ke nomor bot Anda) berisi:
    **`!ceksekarang`**
-3. Bot akan membalas *"Sedang mengecek jadwal..."*, lalu secara instan menjalankan fungsi pengecekan. Jika ada anggota yang jadwalnya jatuh pada H-30/14/5, pesan akan langsung dikirim ke mereka!
+3. Bot akan membalas *"Sedang mengecek jadwal..."*, lalu secara instan menjalankan fungsi pengecekan. Jika ada anggota yang jadwalnya jatuh pada H-7 atau H-1 dan belum diingatkan, pesan akan langsung dikirim ke mereka!
 
 ---
 

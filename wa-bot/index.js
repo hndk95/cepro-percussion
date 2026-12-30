@@ -52,7 +52,7 @@ client.on('message', async (msg) => {
         console.log('Perintah manual !ceksekarang diterima.');
         await msg.reply('⏳ Sedang mengecek jadwal dan menyebarkan pengingat...');
         await runScheduler();
-        await msg.reply('✅ Pengecekan manual selesai. Pesan telah dikirim ke pemain terkait (jika ada jadwal H-30, H-14, H-5).');
+        await msg.reply('✅ Pengecekan manual selesai. Pesan telah dikirim ke pemain terkait (jika ada jadwal H-7 atau H-1 yang belum diingatkan).');
     } else if (text.toLowerCase().startsWith('!jadwalku')) {
         // Format: !jadwalku NamaPemain
         const args = text.split(' ');
@@ -287,7 +287,6 @@ async function sendReminders() {
 
         // Penampung pesan per pemain: { "budi": { nama: "Budi", items: [ {pesan: "...", logKey: "..."} ] } }
         const notifications = {};
-        let newLogsAdded = false;
 
         jadwalList.forEach(jadwal => {
             if (!jadwal.Tanggal || jadwal.Tanggal === '-') return;
@@ -296,8 +295,8 @@ async function sendReminders() {
             const diffTime = tglAcara - today;
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-            // Kita peduli H-30, H-14, dan setiap hari dalam range H-7 hingga H-1
-            if (diffDays === 30 || diffDays === 14 || (diffDays <= 7 && diffDays > 0)) {
+            // Pengingat hanya dikirim dua kali, yaitu di H-7 dan H-1
+            if (diffDays === 7 || diffDays === 1) {
                 // Cek siapa saja yang main di jadwal ini
                 POSITIONS.forEach(pos => {
                     splitNames(jadwal[pos] || '', phoneMap).forEach(nama => {
@@ -334,30 +333,26 @@ async function sendReminders() {
 
                 try {
                     await client.sendMessage(waNumber, finalMessage);
-                    console.log(`✅ Pesan terkirim ke ${namaPemain} (${waNumber})`);
-                    result.sent.push(namaPemain);
-
-                    // Tandai log berhasil terkirim
-                    dataArray.forEach(item => {
-                        sentLogs[item.logKey] = true;
-                    });
-                    newLogsAdded = true;
                 } catch (err) {
                     console.error(`❌ Gagal mengirim pesan ke ${namaPemain} (${waNumber}):`, err.message);
                     result.failed.push(namaPemain);
+                    continue;
                 }
+                console.log(`✅ Pesan terkirim ke ${namaPemain} (${waNumber})`);
+                result.sent.push(namaPemain);
+
+                // Langsung simpan log agar tidak terkirim dua kali jika bot mati di tengah pengiriman
+                dataArray.forEach(item => {
+                    sentLogs[item.logKey] = true;
+                });
+                fs.writeFileSync(LOG_FILE, JSON.stringify(sentLogs, null, 2));
             } else {
                 result.noNumber.push(namaPemain);
                 console.log(`⚠️ Nomor WA untuk pemain "${namaPemain}" tidak ditemukan, Silahkan tambahkan pada bank Data Pemain.`);
             }
         }
 
-        // Simpan log ke file jika ada pembaruan
-        if (newLogsAdded) {
-            fs.writeFileSync(LOG_FILE, JSON.stringify(sentLogs, null, 2));
-        }
-
-        console.log('Pengecekan selesai! (Jika tidak ada pesan terkirim, berarti tidak ada jadwal baru atau semua pengingat sudah dikirim hari ini)');
+        console.log('Pengecekan selesai! (Jika tidak ada pesan terkirim, berarti tidak ada jadwal H-7/H-1 atau semua pengingatnya sudah dikirim)');
 
     } catch (err) {
         console.error('Terjadi kesalahan saat runScheduler:', err.message);
